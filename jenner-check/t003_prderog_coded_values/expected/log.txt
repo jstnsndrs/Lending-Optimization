@@ -1,0 +1,73 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          /* mock stand-in for the imported creditrisk.csv: PRDEROG with a few
+3             coded values above 92, as in the credit-bureau layout */
+4          data data;
+5            input PRDEROG @@;
+6            datalines;
+8          ;
+9          run;
+NOTE: DATA WORK.DATA
+
+NOTE: Processing inline DATALINES (1 lines)
+
+NOTE: The data set WORK.DATA has 30 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+10
+11         %let d1 = data;
+12         Proc univariate data=&d1 noprint;
+13         Var PRDEROG;
+14         histogram;
+15         title "Figure X: Histogram of PRDEROG Variable";
+16         Run;
+NOTE: PROC UNIVARIATE
+NOTE: ODS plot written: ./ods_output/univariate_histogram_prderog.svg
+17         Proc means data = &d1 min max mean median std N;
+18         var PRDEROG;
+19         where PRDEROG;
+20         title "Table X: Descriptive Statistics of PRDEROG Variable";
+21         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+22         Proc freq data=&d1;
+23         Tables PRDEROG;
+24         where PRDEROG > 92;
+25         title "Table X: Frequency Table of PRDEROG Variable For Coded Values";
+26         Run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+27         Proc means data = &d1 min max median mean std N;
+28         var PRDEROG;
+29         where PRDEROG <= 92;
+30         title "Table X: Descriptive Statistics of PRDEROG Variable for Non-Coded Values";
+31         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+32
+33         Data &d1;
+34         set &d1;
+35         if PRDEROG >92 then PRDEROG=1;
+36         Proc univariate data=&d1 noprint;
+NOTE: DATA WORK.DATA
+
+
+NOTE: There were 30 observations read from the data set WORK.DATA.
+NOTE: The data set WORK.DATA has 30 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+37         Var PRDEROG;
+38         histogram;
+39         title "Figure X: Histogram of PRDEROG Variable After Imputatation of Coded Values";
+40         Run;
+NOTE: PROC UNIVARIATE
+NOTE: ODS plot written: ./ods_output/univariate_histogram_prderog1.svg
+41         Proc means data = &d1 min max mean median std N;
+42         var PRDEROG;
+43         where PRDEROG;
+44         title "Table X: Descriptive Statistics of PRDEROG Variable After Imputatation of Coded Values";
+45         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.

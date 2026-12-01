@@ -1,0 +1,55 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname class ".";
+NOTE: Library CLASS assigned path=..
+3          /* mock stand-in for the saved data set CLASS.MERGED */
+4          data class.merged;
+5            input Matchkey delqid age beacon cashamt cashbal chgoffid cycledt latefee numcash numpay numpur opendate ovlimfee payamt paydue puramt purbal tbal crelim;
+6            datalines;
+15         ;
+16         run;
+NOTE: DATA CLASS.MERGED
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set CLASS.MERGED has 8 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+17
+18         Data merged1;
+19         set class.merged;
+20         if delqid <3 then goodbad = 0;
+21         else goodbad =1;
+22         run;
+NOTE: DATA WORK.MERGED1
+
+
+NOTE: There were 8 observations read from the data set CLASS.MERGED.
+NOTE: The data set WORK.MERGED1 has 8 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+23
+24         Proc freq data = merged1;
+25         tables goodbad;
+26         run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+27
+28
+29         * Drop variables;
+30         data creditrisk;
+31           set merged1;
+32           drop age beacon cashamt cashbal chgoffid cycledt
+33           	latefee numcash numpay numpur opendate
+34         	ovlimfee payamt paydue puramt purbal tbal;
+35         run;
+NOTE: DATA WORK.CREDITRISK
+
+
+NOTE: There were 8 observations read from the data set WORK.MERGED1.
+NOTE: The data set WORK.CREDITRISK has 8 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds

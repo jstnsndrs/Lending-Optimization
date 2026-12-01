@@ -1,0 +1,74 @@
+                                                   The Jenner System               05:00 Tuesday, December 1, 2026     1
+
+                                       Obs    Matchkey    delqid    trades    age
+
+                                         1        1          0         3       34
+                                         2        1          1         3       51
+                                         3        1          4         3       29
+                                         4        2          2         3       45
+                                         5        3          0         3       38
+                                         6        3          3         3        .
+                                         7        4          .         3       60
+                                         8        4          1         3       22
+                                         9        5          0         3        .
+                                        10        5          5         3        .
+                                        11        6          1         3        .
+                                        12        7          0         3        .
+
+
+                                                   The Jenner System               05:00 Tuesday, December 1, 2026     2
+
+                                                Obs    Matchkey    COUNT
+
+                                                 1         1         3
+                                                 2         3         2
+                                                 3         5         2
+
+
+                                                   The Jenner System               05:00 Tuesday, December 1, 2026     3
+
+                                  Obs    Matchkey    age    beacon    delqid    trades
+
+                                   1         1        34      650        4         3
+                                   2         2        51      700        2         3
+                                   3         3        29      610        3         3
+                                   4         4        45      720        1         3
+                                   5         5        38      590        5         3
+                                   6         7        60      730        0         3
+
+
+                                                   The Jenner System               05:00 Tuesday, December 1, 2026     4
+
+                                                 The CONTENTS Procedure
+
+                          Data Set Name        WORK.MERGED            Observations          6
+                          Member Type          DATA                   Variables             5
+                          Engine               PARQUET                Indexes               0
+                          Created              12/01/2026 05:00:44    Deleted Observations  0
+                          Last Modified        12/01/2026 05:00:44    Compressed            NO
+                          Protection                                  Sorted                NO
+                          Data Set Type
+                          Label
+                          Encoding             utf-8  Unicode (UTF-8)
+
+
+                                            Engine/Host Dependent Information
+
+Filename           /tmp/work/r_85525861d55f479e9fdc3e61a7eb6eb1/work/6211c1f2-3116-4033-9774-162fddac86fd/merged.parquet
+Release Created    1.5.131
+Host Created       LINUX
+Inode Number       9241520
+Access Permission  rw-r--r--
+File Size (bytes)  3408
+
+
+                                      Alphabetic List of Variables and Attributes
+
+                                              #    Variable    Type    Len
+
+                                              2    age         Num       8
+                                              3    beacon      Num       8
+                                              4    delqid      Num       8
+                                              1    Matchkey    Num       8
+                                              5    trades      Num       8
+

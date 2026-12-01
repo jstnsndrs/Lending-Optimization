@@ -1,0 +1,130 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname CD4330 ".";
+NOTE: Library CD4330 assigned path=..
+3          /* mock stand-ins for the course data sets CD4330.perf and CD4330.cpr */
+4          data CD4330.perf;
+5            input Matchkey delqid trades;
+6            datalines;
+19         ;
+20         run;
+NOTE: DATA CD4330.PERF
+
+NOTE: Processing inline DATALINES (12 lines)
+
+NOTE: The data set CD4330.PERF has 12 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+21         data CD4330.cpr;
+22           input Matchkey age beacon;
+23           datalines;
+32         ;
+33         run;
+NOTE: DATA CD4330.CPR
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set CD4330.CPR has 8 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+34
+35         proc sort data=CD4330.perf out=testperf;
+36         by Matchkey delqid;
+37         run;
+NOTE: PROC SORT data=CD4330.PERF
+
+NOTE: There were 12 observations read from the data set CD4330.PERF.
+NOTE: The data set WORK.TESTPERF has 12 observations and 3 variables.
+NOTE: PROC SORT statement used.
+38         proc sort data=CD4330.cpr out=testcpr;
+39         by Matchkey;
+40         run;
+NOTE: PROC SORT data=CD4330.CPR
+
+NOTE: There were 8 observations read from the data set CD4330.CPR.
+NOTE: The data set WORK.TESTCPR has 8 observations and 3 variables.
+NOTE: PROC SORT statement used.
+41
+42         *Won't merge correctly;
+43         Data badtest;
+44         merge testcpr testperf;
+45         run;
+NOTE: DATA WORK.BADTEST
+
+NOTE: MERGE statement used without BY variables. Performing positional merge (row 1 with row 1, etc.).
+
+NOTE: There were 8 observations read from the data set WORK.TESTCPR.
+NOTE: There were 12 observations read from the data set WORK.TESTPERF.
+NOTE: The data set WORK.BADTEST has 12 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+46         Proc print data = badtest (obs = 100);
+47         var matchkey delqid trades age;
+48         run;
+NOTE: PROC PRINT data=WORK.BADTEST
+
+NOTE: PROC PRINT completed: 12 observations printed, 4 variables
+
+NOTE: There were 12 observations read from the data set WORK.BADTEST.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+49
+50         *Let's try a different approach!;
+51         proc sql;
+52         create table test1 as
+53         select matchkey,count(distinct delqid) as COUNT
+54         from badtest
+55         group by matchkey having count>1;
+56         quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.TEST1 created, with 3 rows and 2 columns.
+NOTE: PROC SQL statement used.
+57         Proc print data = test1 (obs=20);
+58         run;
+NOTE: PROC PRINT data=WORK.TEST1
+
+NOTE: PROC PRINT completed: 3 observations printed, 2 variables
+
+NOTE: There were 3 observations read from the data set WORK.TEST1.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+59
+60
+61         *Must be sorted before merging;
+62         data merged;
+63         merge testcpr testperf;
+64         by Matchkey;
+65         	if last.Matchkey;
+66         	if delqid ne .; *create new dataset without missing delqid values;
+67         	if age ne .;
+68         run;
+NOTE: DATA WORK.MERGED
+
+
+NOTE: There were 8 observations read from the data set WORK.TESTCPR.
+NOTE: There were 12 observations read from the data set WORK.TESTPERF.
+NOTE: The data set WORK.MERGED has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+69         *Final dataset has 1255429 observations;
+70         proc print data=merged (obs=20);
+71         run;
+NOTE: PROC PRINT data=WORK.MERGED
+
+NOTE: PROC PRINT completed: 6 observations printed, 5 variables
+
+NOTE: There were 6 observations read from the data set WORK.MERGED.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+72         proc contents data=merged;
+73         run;
+NOTE: PROC CONTENTS data=WORK.MERGED
+

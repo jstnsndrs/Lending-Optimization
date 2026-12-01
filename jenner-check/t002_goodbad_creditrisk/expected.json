@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-01T05:00:43Z",
+  "_captured_run_id": "r_858950a5f64b45c6ac9761f8a47c4b48",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: DATA WORK.MERGED1",
+    "NOTE: DATA WORK.CREDITRISK"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

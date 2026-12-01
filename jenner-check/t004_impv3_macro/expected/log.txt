@@ -1,0 +1,313 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          /* mock stand-in for the imported creditrisk.csv; 99 / 999 are coded values */
+3          data data;
+4            input goodbad matchkey delqid crelim COLLS BRAGE RBAL @@;
+5            datalines;
+16         ;
+17         run;
+NOTE: DATA WORK.DATA
+
+NOTE: Processing inline DATALINES (10 lines)
+
+NOTE: The data set WORK.DATA has 10 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+18
+19         %MACRO IMPV3(DSN=,VARS=,EXCLUDE=,PCTREM=.6,MSTD=4)/MINOPERATOR;
+20         %PUT IMPUTE 3.0 IS NOW RUNNING YOU ARE THE GREATEST;
+21
+22         *DETERMING LOG STUFF;
+23         FILENAME LOG1 DUMMY;
+24         PROC PRINTTO LOG=LOG1;
+25         RUN;
+26
+27         /*FILE AND DATA SET REFERENCES*/
+28         %IF %INDEX(&DSN,.) %THEN %DO;
+29                 %LET LIB=%UPCASE(%SCAN(&DSN,1,.));
+30                 %LET DATA=%UPCASE(%SCAN(&DSN,2,.));
+31         %END;
+32         %ELSE %DO;
+33                 %LET LIB=WORK;
+34                 %LET DATA=%UPCASE(&DSN);
+35         %END;
+36
+37         %LET DSID=%SYSFUNC(OPEN(&LIB..&DATA));
+38         %LET NOBS=%SYSFUNC(ATTRN(&DSID,NOBS));
+39         %LET CLOSE=%SYSFUNC(CLOSE(&DSID));
+40
+41         %PUT &NOBS;
+42
+43         DATA TEMP;
+44                 SET &LIB..&DATA;
+45         RUN;
+46
+47         /*MODULE IF _ALL_ KEYWORD IS PRESENT*/
+48         %IF %UPCASE(&VARS)=_ALL_ AND &EXCLUDE= %THEN %DO;
+49         PROC PRINTTO;
+50         RUN;
+51
+52         %PUT ============================================;
+53         %PUT XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX;
+54         %PUT ;
+55         %PUT XXX: EXCLUDE PARAMETER IS NULL;
+56         %PUT XXX: IMPUTE MACRO IS TERMINATING PREMATURELY;
+57         %PUT;
+58         %PUT XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX;
+59         %PUT ============================================;
+60
+61         %RETURN;
+62         %END;
+63
+64         %ELSE %IF %UPCASE(&VARS)=_ALL_ AND &EXCLUDE^= %THEN %DO;
+65
+66         %LET NEXC=%SYSFUNC(COUNTW(&EXCLUDE,%STR( )));
+67         /*SELECTING ALL THE VARIABLES TO BE IMPUTED*/
+68
+69         PROC SQL NOPRINT;
+70                 SELECT NAME INTO: VARNAME SEPARATED BY ' '
+71                         FROM DICTIONARY.COLUMNS
+72                         WHERE UPCASE(LIBNAME)="&LIB" AND UPCASE(MEMNAME)="&DATA"
+73                                         AND NAME NOT IN("%SCAN(&EXCLUDE,1,%STR( ))" %DO A=2 %TO &NEXC;
+74                                                                                                                          ,"%SCAN(&EXCLUDE,&A,%STR( ))"
+75                                                                                                                         %END;);
+76         QUIT;
+77
+78         %DO B=1 %TO %SYSFUNC(COUNTW(&VARNAME,%STR( )));
+79
+80         %LET CURR=%SCAN(&VARNAME,&B,%STR( ));
+81         /*FINDING OUT IF VAR CONTAINS CODES*/
+82         PROC MEANS DATA=TEMP(KEEP=&CURR) NOPRINT MAX;
+83                 VAR &CURR;
+84                 OUTPUT OUT=MAX MAX=MAX;
+85         RUN;
+86
+87         DATA _NULL_;
+88                 SET MAX;
+89                 CALL SYMPUTX('MAX',MAX);
+90         RUN;
+91         /*IF NO CODED VALUES ARE DETECTED THEN IMPUTATION OF MISSING VALUES OCCURS*/
+92         /*I KNOW THERE ARE MSSING VALUES WITHIN THE DATA SET BUT JUST IN CASE*/
+93         %IF %EVAL(%SYSFUNC(INDEXW(%STR(9999999 9999 999 99 9.9999),&MAX))<1) %THEN %DO;
+94         PROC SQL NOPRINT;
+95                 SELECT MISSING(&CURR) INTO: MISS
+96                 FROM TEMP;
+97         QUIT;
+98         /*THIS DROPS VARS IF PROBALITY OF FINDING A MISSING VALUES IS GREATER THEN PCTREM*/
+99         %IF %SYSEVALF((&MISS/&NOBS)>&PCTREM) %THEN %DO;
+100        PROC SQL NOPRINT;
+101                ALTER TABLE TEMP
+102                DROP &CURR;
+103        QUIT;
+104
+105        PROC PRINTTO;
+106        RUN;
+107        %PUT &CURR HAS BEEN REMOVED BECAUSE IT DOES NOT MEET &PCTREM CRITERION;
+108        PROC PRINTTO LOG=LOG1
+109        RUN;
+110        %END;
+111
+112        %ELSE %DO;
+113        /*FINDING MEDIAN*/
+114        PROC MEANS DATA=TEMP(KEEP=&CURR) NOPRINT MEDIAN;
+115                VAR &CURR;
+116                OUTPUT OUT=MEDI MEDIAN=MEDIAN;
+117        RUN;
+118
+119        DATA _NULL_;
+120                SET MEDI;
+121                CALL SYMPUTX('MEDIAN',MEDIAN);
+122        RUN;
+123        /*MISSING IMPUTATION*/
+124        DATA TEMP;
+125                SET TEMP;
+126                IF &CURR=. THEN &CURR=&MEDIAN;
+127        RUN;
+128        %END;
+129        %END;
+130        /*THIS NEXT PART IS SAME AS ABOVE WITH THE EXCEPTION THIS HANDLES CODED VALUES*/
+131        %ELSE %DO;
+132        DATA _NULL_;
+133                IF &MAX=99 THEN CALL SYMPUTX('LOW',92);
+134                        ELSE IF &MAX=999 THEN CALL SYMPUTX('LOW',992);
+135                                ELSE IF &MAX=9999 THEN CALL SYMPUTX('LOW',9992);
+136                        ELSE IF &MAX=9.9999 THEN CALL SYMPUTX('LOW',9.9992);
+137                ELSE CALL SYMPUTX('LOW',9999992);
+138        RUN;
+139
+140        PROC SQL NOPRINT;
+141                SELECT COUNT(&CURR) INTO: CCODE
+142                                FROM TEMP
+143                                WHERE &CURR BETWEEN &LOW AND &MAX;
+144                SELECT MISSING(&CURR) INTO: MISS
+145                                FROM TEMP;
+146        QUIT;
+147
+148        %IF %SYSEVALF(((&CCODE+&MISS)/&NOBS)>&PCTREM) %THEN %DO;
+149
+150        PROC SQL;
+151                ALTER TABLE TEMP
+152                DROP &CURR;
+153        QUIT;
+154
+155        PROC PRINTTO;
+156        RUN;
+157        %PUT &CURR HAS BEEN REMOVED, TOO MUCH DATA IS CODED        OR MISSING;
+158        PROC PRINTTO LOG=LOG1;
+159        RUN;
+160        %END;
+161
+162        %ELSE %DO;
+163        PROC MEANS DATA=TEMP(KEEP=&CURR) NOPRINT MEDIAN STD MEAN;
+164                VAR &CURR;
+165                OUTPUT OUT=NUM MEDIAN=MEDIAN STD=STD MEAN=MEAN;
+166                WHERE &CURR<&LOW;
+167        RUN;
+168
+169        DATA _NULL_;
+170                SET NUM;
+171                CALL SYMPUTX('MEDIAN',MEDIAN);
+172                CALL SYMPUTX('STD',STD);
+173                CALL SYMPUTX('MEAN',MEAN);
+174        RUN;
+175
+176        DATA TEMP;
+177                SET TEMP;
+178                IF &LOW<=&CURR<=&MAX | &CURR>&MEAN+&MSTD*&STD | &CURR<&MEAN-&MSTD*&STD THEN &CURR=&MEDIAN;
+179        RUN;
+180        %END;
+181        %END;
+182        %END;
+183        %END;
+184
+185        /*THIS NEXT PART HANDLES A LIST OF VARIABLES PROVIDED IN THE VAR STATEMENT*/
+186        %ELSE %DO;
+187        %LET NVAR=%SYSFUNC(COUNTW(&VARS,%STR( )));
+188
+189        %DO C=1 %TO &NVAR;
+190        %LET CURR=%SCAN(&VARS,&C,%STR( ));
+191
+192        PROC MEANS DATA=TEMP(KEEP=&CURR) NOPRINT MAX;
+193        VAR &CURR;
+194        OUTPUT OUT=MAX MAX=MAX;
+195        RUN;
+196
+197        DATA _NULL_;
+198                SET MAX;
+199                CALL SYMPUTX('MAX',MAX);
+200        RUN;
+201
+202        %IF %EVAL(%SYSFUNC(INDEXW(%STR(9999999 9999 999 99 9.9999),&MAX))<1) %THEN %DO;
+203        PROC SQL NOPRINT;
+204                SELECT MISSING(&CURR) INTO: MISS
+205                        FROM TEMP;
+206        QUIT;
+207
+208        %IF %SYSEVALF((&MISS/&NOBS)>&PCTREM) %THEN %DO;
+209        PROC SQL NOPRINT;
+210                ALTER TABLE TEMP
+211                DROP &CURR;
+212        QUIT;
+213        %END;
+214
+215        %ELSE %DO;
+216        PROC MEANS DATA=TEMP(KEEP=&CURR) NOPRINT MEDIAN;
+217                VAR &CURR;
+218                OUTPUT OUT=MEDI MEDIAN=MEDIAN;
+219        RUN;
+220
+221        DATA _NULL_;
+222                SET MEDI;
+223                CALL SYMPUTX('MEDIAN',MEDIAN);
+224        RUN;
+225
+226        DATA TEMP;
+227                SET TEMP;
+228                IF &CURR=. THEN &CURR=&MEDIAN;
+229        RUN;
+230        %END;
+231        %END;
+232
+233        %ELSE %DO;
+234        DATA _NULL_;
+235                IF &MAX=99 THEN CALL SYMPUTX('LOW',92);
+236                        ELSE IF &MAX=999 THEN CALL SYMPUTX('LOW',992);
+237                                ELSE IF &MAX=9999 THEN CALL SYMPUTX('LOW',9992);
+238                        ELSE IF &MAX=9.9999 THEN CALL SYMPUTX('LOW',9.9992);
+239                ELSE CALL SYMPUTX('LOW',9999992);
+240        RUN;
+241
+242        PROC SQL NOPRINT;
+243                SELECT COUNT(&CURR) INTO: CCODE
+244                        FROM TEMP
+245                        WHERE &CURR BETWEEN &LOW AND &MAX;
+246                SELECT MISSING(&CURR) INTO: MISS
+247                        FROM TEMP;
+248        QUIT;
+249
+250        %IF %SYSEVALF(((&CCODE+&MISS)/&NOBS)>&PCTREM) %THEN %DO;
+251
+252        PROC SQL;
+253                ALTER TABLE TEMP
+254                DROP &CURR;
+255        QUIT;
+256
+257        PROC PRINTTO;
+258        RUN;
+259        %PUT &CURR HAS BEEN REMOVED, TOO MUCH DATA IS CODED        OR MISSING;
+260        PROC PRINTTO LOG=LOG1;
+261        RUN;
+262        %END;
+263
+264        %ELSE %DO;
+265        PROC MEANS DATA=TEMP(KEEP=&CURR) NOPRINT MEDIAN STD MEAN;
+266                VAR &CURR;
+267                OUTPUT OUT=NUM MEDIAN=MEDIAN STD=STD MEAN=MEAN;
+268                WHERE &CURR<&LOW;
+269        RUN;
+270
+271        DATA _NULL_;
+272                SET NUM;
+273                CALL SYMPUTX('MEDIAN',MEDIAN);
+274                CALL SYMPUTX('STD',STD);
+275                CALL SYMPUTX('MEAN',MEAN);
+276        RUN;
+277
+278        DATA TEMP;
+279                SET TEMP;
+280                IF &LOW<=&CURR<=&MAX | &CURR>(&MEAN + &MSTD*&STD) | &CURR<(&MEAN -&MSTD*&STD) THEN &CURR=&MEDIAN;
+281        RUN;
+282        %END;
+283        %END;
+284        %END;
+285        %END;
+286
+287        /*CREATING NEW DATASET*/
+288        DATA &LIB..&DATA.OUT;
+289                SET TEMP;
+290        RUN;
+291
+292        PROC DATASETS NOLIST;
+293                DELETE NUM TEMP MEDI MAX;
+294        QUIT;
+295
+296        PROC PRINTTO;
+297        RUN;
+298
+299        %PUT THIS MACRO HAS FINISHED RUNNING HAVE A NICE DAY;
+300        %MEND IMPV3;
+301        %IMPV3(DSN=data, VARS=_ALL_,
+302        	EXCLUDE= goodbad matchkey delqid crelim,
+303        	PCTREM=0.379, MSTD=5.0);
+IMPUTE 3.0 IS NOW RUNNING YOU ARE THE GREATEST
+NOTE: Fileref LOG1 assigned to device DUMMY (payload: (none)).
+THIS MACRO HAS FINISHED RUNNING HAVE A NICE DAY
+304        Proc means data=data n min max mean median nmiss maxdec=2 t kurtosis ;
+305        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+306        Proc means data=dataout n min max mean median nmiss maxdec=2 t kurtosis ;
+307        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.

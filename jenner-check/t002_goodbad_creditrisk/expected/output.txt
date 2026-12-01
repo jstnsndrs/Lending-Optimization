@@ -1,0 +1,9 @@
+                                                   The Jenner System               05:00 Tuesday, December 1, 2026     1
+
+                                                   The FREQ Procedure
+
+                                                                 Cumulative    Cumulative
+                            goodbad    Frequency    Percent     Frequency      Percent
+                            ----------------------------------------------------------------
+                            0                  5     62.50            5        62.50
+                            1                  3     37.50            8       100.00

@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_merge_perf_cpr",
+  "source_file": "Master Code Lending Risk Optimization.sas",
+  "source_blob_sha": "b804cfecbac7ff1e4611e607a264b1c8c771a8ca",
+  "source_commit": "5aa1f3adffdeaf5fd064f6d9f74083acde8b9347",
+  "notes": "Sort/merge/last.Matchkey cleaning of the performance and credit-report tables, lines 8-46; the two course data sets are replaced by small mock tables via CD4330 libname"
+}
