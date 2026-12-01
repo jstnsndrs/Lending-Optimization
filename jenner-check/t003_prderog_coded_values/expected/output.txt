@@ -1,0 +1,50 @@
+                                  Table X: Descriptive Statistics of PRDEROG Variable                                  1
+                                                                                   05:00 Tuesday, December 1, 2026
+
+                                                  The MEANS Procedure
+
+                                              Analysis Variable : PRDEROG
+
+                        Minimum         Maximum            Mean          Median         Std Dev     N
+                   ----------------------------------------------------------------------------------
+                      1.0000000      99.0000000      20.6250000       3.0000000      38.1083980    16
+                   ----------------------------------------------------------------------------------
+
+
+                             Table X: Frequency Table of PRDEROG Variable For Coded Values                             2
+                                                                                   05:00 Tuesday, December 1, 2026
+
+                                                   The FREQ Procedure
+
+                                                                 Cumulative    Cumulative
+                            PRDEROG    Frequency    Percent     Frequency      Percent
+                            ----------------------------------------------------------------
+                            95                 1     33.33            1        33.33
+                            98                 1     33.33            2        66.67
+                            99                 1     33.33            3       100.00
+
+                        Table X: Descriptive Statistics of PRDEROG Variable for Non-Coded Values                       3
+                                                                                   05:00 Tuesday, December 1, 2026
+
+                                                  The MEANS Procedure
+
+                                              Analysis Variable : PRDEROG
+
+                        Minimum         Maximum          Median            Mean         Std Dev     N
+                   ----------------------------------------------------------------------------------
+                      0.0000000       7.0000000       0.0000000       1.4074074       2.0240717    27
+                   ----------------------------------------------------------------------------------
+
+
+                 Table X: Descriptive Statistics of PRDEROG Variable After Imputatation of Coded Values                4
+                                                                                   05:00 Tuesday, December 1, 2026
+
+                                                  The MEANS Procedure
+
+                                              Analysis Variable : PRDEROG
+
+                        Minimum         Maximum            Mean          Median         Std Dev     N
+                   ----------------------------------------------------------------------------------
+                      1.0000000       7.0000000       2.5625000       2.0000000       1.9653244    16
+                   ----------------------------------------------------------------------------------
+

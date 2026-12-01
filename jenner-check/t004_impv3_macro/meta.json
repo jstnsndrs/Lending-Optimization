@@ -1,0 +1,7 @@
+{
+  "bundle": "t004_impv3_macro",
+  "source_file": "Master Code Lending Risk Optimization.sas",
+  "source_blob_sha": "b804cfecbac7ff1e4611e607a264b1c8c771a8ca",
+  "source_commit": "5aa1f3adffdeaf5fd064f6d9f74083acde8b9347",
+  "notes": "IMPV3 median/std imputation macro (lines 132-413) called as in the script (VARS=_ALL_ with EXCLUDE) on a small mock table named data"
+}
